@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto meu carro desvalorizou? — Tabela FIPE</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1b1f27; --muted:#667085; --line:#e3e6eb;
+    --accent:#2457d6; --loss:#c62828; --loss-bg:#fdecec; --gain:#1b7f3b; --gain-bg:#e8f6ec;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0f1218;--card:#181c24;--ink:#eef0f4;--muted:#98a2b3;--line:#2a303b;--accent:#6b93ff;
+      --loss:#ff7b7b;--loss-bg:#3a1b1d;--gain:#5fd08a;--gain-bg:#16301f}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:1.7rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .full{grid-column:1/-1}
+  label{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
+  select,input{width:100%;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);
+    border:1px solid var(--line);border-radius:8px}
+  select:disabled,input:disabled{opacity:.5}
+  select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  button{width:100%;margin-top:18px;padding:13px;font:inherit;font-weight:600;color:#fff;
+    background:var(--accent);border:0;border-radius:10px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:4px}
+  #status{margin-top:14px;font-size:.9rem;color:var(--muted);min-height:1.3em}
+  #status.err{color:var(--loss)}
+  #result{margin-top:22px;display:none}
+  .headline{border-radius:12px;padding:22px;text-align:center}
+  .headline.loss{background:var(--loss-bg);color:var(--loss)}
+  .headline.gain{background:var(--gain-bg);color:var(--gain)}
+  .headline .lbl{font-size:.9rem;font-weight:600}
+  .headline .big{font-size:2.4rem;font-weight:800;line-height:1.2}
+  .headline .pct{font-size:1rem}
+  .rows{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:14px}
+  .box .k{font-size:.8rem;color:var(--muted)}
+  .box .v{font-size:1.35rem;font-weight:700}
+  .box .m{font-size:.8rem;color:var(--muted)}
+  .meta{margin-top:14px;font-size:.85rem;color:var(--muted)}
+  footer{margin-top:28px;font-size:.78rem;color:var(--muted)}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Quanto meu carro desvalorizou?</h1>
+  <p class="sub">Compare o valor da Tabela FIPE em um mês passado com o valor atual.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="tipo">Tipo de veículo</label>
+        <select id="tipo">
+          <option value="carros">Carro</option>
+          <option value="motos">Moto</option>
+          <option value="caminhoes">Caminhão</option>
+        </select>
+      </div>
+      <div>
+        <label for="marca">Marca</label>
+        <select id="marca" disabled><option>Carregando…</option></select>
+      </div>
+      <div class="full">
+        <label for="filtro">Modelo</label>
+        <input id="filtro" type="search" placeholder="Digite para filtrar (ex.: Onix, Corolla)" disabled>
+        <select id="modelo" style="margin-top:8px" disabled><option>Escolha a marca primeiro</option></select>
+      </div>
+      <div>
+        <label for="ano">Ano / combustível</label>
+        <select id="ano" disabled><option>Escolha o modelo primeiro</option></select>
+      </div>
+      <div>
+        <label for="mes">Comparar com o mês de</label>
+        <input id="mes" type="month" disabled>
+        <div class="hint" id="mesHint"></div>
+      </div>
+    </div>
+    <button id="go" disabled>Calcular desvalorização</button>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <div id="result" aria-live="polite">
+      <div id="headline" class="headline">
+        <div class="lbl" id="hLbl"></div>
+        <div class="big" id="hBig"></div>
+        <div class="pct" id="hPct"></div>
+      </div>
+      <div class="rows">
+        <div class="box"><div class="k">Preço no mês escolhido</div><div class="v" id="vThen"></div><div class="m" id="mThen"></div></div>
+        <div class="box"><div class="k">Preço atual</div><div class="v" id="vNow"></div><div class="m" id="mNow"></div></div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+
+  <footer>
+    Dados: Tabela FIPE, via <a href="https://brasilapi.com.br" target="_blank" rel="noopener">BrasilAPI</a>
+    (com consulta direta à FIPE como alternativa quando a BrasilAPI está instável).
+    Valores de referência de mercado, sem valor oficial de compra ou venda.
+  </footer>
+</main>
+
+<script>
+const BRASIL = 'https://brasilapi.com.br/api/fipe';
+const FIPE   = 'https://veiculos.fipe.org.br/api/veiculos';
+const TIPO_COD = { carros:1, motos:2, caminhoes:3 };
+const TIPO_FIPE = { carros:'carro', motos:'moto', caminhoes:'caminhao' };
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+const $ = id => document.getElementById(id);
+const el = { tipo:$('tipo'), marca:$('marca'), filtro:$('filtro'), modelo:$('modelo'),
+  ano:$('ano'), mes:$('mes'), go:$('go'), status:$('status'), result:$('result') };
+
+let modelos = [];     // modelos da marca atual
+let tabelas = [];     // [{codigo, ano, mes}] mais recente primeiro
+
+/* ---------- utilidades ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setStatus(msg, err=false){ el.status.textContent = msg; el.status.className = err ? 'err' : ''; }
+const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function parseBRL(s){ return Number(String(s).replace(/[^\d,]/g,'').replace(',','.')); }
+function setOptions(sel, items, placeholder){
+  sel.innerHTML = '';
+  if (placeholder){ const o=document.createElement('option'); o.value=''; o.textContent=placeholder; sel.appendChild(o); }
+  for (const [value,label] of items){ const o=document.createElement('option'); o.value=value; o.textContent=label; sel.appendChild(o); }
+}
+
+async function getJSON(url, init, tries=2){
+  let last;
+  for (let i=0;i<tries;i++){
+    try{
+      const r = await fetch(url, init);
+      const body = await r.json().catch(()=>null);
+      if (r.ok) return body;
+      last = new Error(body?.message || ('HTTP '+r.status));
+      last.status = r.status;
+      if (r.status===404 || r.status===400) throw last;   // erro definitivo, não adianta repetir
+    }catch(e){ last = e; if (e.status===404||e.status===400) throw e; }
+    await sleep(600);
+  }
+  throw last;
+}
+
+/* A FIPE não responde ao preflight CORS; form-urlencoded é "requisição simples" e dispensa o preflight. */
+function postFipe(campos){
+  return { method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams(campos).toString() };
+}
+
+/* ---------- tabelas de referência ---------- */
+function parseTabela(codigo, texto){
+  const m = String(texto).trim().toLowerCase().match(/([a-zçã]+)\s*(?:de|\/)\s*(\d{4})/);
+  if (!m) return null;
+  const mes = MESES.indexOf(m[1]); if (mes<0) return null;
+  return { codigo:Number(codigo), ano:Number(m[2]), mes:mes+1, texto:`${m[1]}/${m[2]}` };
+}
+async function carregarTabelas(){
+  let lista;
+  try{
+    const r = await getJSON(`${BRASIL}/tabelas/v1`, undefined, 2);
+    lista = r.map(t => parseTabela(t.codigo, t.mes));
+  }catch{
+    const r = await getJSON(`${FIPE}/ConsultarTabelaDeReferencia`, postFipe({}), 2);
+    lista = r.map(t => parseTabela(t.Codigo, t.Mes));
+  }
+  tabelas = lista.filter(Boolean).sort((a,b)=>(b.ano-a.ano)||(b.mes-a.mes));
+  if (!tabelas.length) throw new Error('Nenhuma tabela de referência disponível.');
+  const mais = tabelas[0], antiga = tabelas[tabelas.length-1];
+  const pad = t => `${t.ano}-${String(t.mes).padStart(2,'0')}`;
+  el.mes.max = pad(mais); el.mes.min = pad(antiga);
+  $('mesHint').textContent = `Disponível de ${antiga.texto} a ${mais.texto}.`;
+}
+function tabelaDoMes(valor){            // "2021-06" -> tabela
+  const [a,m] = valor.split('-').map(Number);
+  return tabelas.find(t => t.ano===a && t.mes===m);
+}
+
+/* ---------- cascata marca → modelo → ano ---------- */
+async function carregarMarcas(){
+  el.marca.disabled = true; setOptions(el.marca, [], 'Carregando…');
+  resetModelo();
+  try{
+    const r = await getJSON(`${BRASIL}/marcas/v1/${el.tipo.value}`);
+    setOptions(el.marca, r.map(m=>[m.valor,m.nome]), 'Selecione a marca');
+    el.marca.disabled = false; setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar as marcas: '+e.message, true); }
+}
+function resetModelo(){
+  modelos = [];
+  el.filtro.value=''; el.filtro.disabled=true;
+  setOptions(el.modelo, [], 'Escolha a marca primeiro'); el.modelo.disabled=true;
+  resetAno();
+}
+function resetAno(){ setOptions(el.ano, [], 'Escolha o modelo primeiro'); el.ano.disabled=true; validar(); }
+
+async function carregarModelos(){
+  resetModelo(); if (!el.marca.value) return;
+  setStatus('Carregando modelos…');
+  try{
+    modelos = await getJSON(`${BRASIL}/veiculos/v1/${el.tipo.value}/${el.marca.value}`);
+    el.filtro.disabled = false; renderModelos(); setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar os modelos: '+e.message, true); }
+}
+function renderModelos(){
+  const q = el.filtro.value.trim().toLowerCase();
+  const lista = modelos.filter(m => m.modelo.toLowerCase().includes(q));
+  setOptions(el.modelo, lista.map(m=>[m.valor,m.modelo]),
+    lista.length ? `Selecione o modelo (${lista.length})` : 'Nenhum modelo encontrado');
+  el.modelo.disabled = !lista.length;
+  resetAno();
+}
+async function carregarAnos(){
+  resetAno(); if (!el.modelo.value) return;
+  setStatus('Carregando anos…');
+  try{
+    const r = await getJSON(`${BRASIL}/anos/v1/${el.tipo.value}/${el.marca.value}/${el.modelo.value}`);
+    const itens = r.filter(a => !a.valor.startsWith('32000'))     // ignora "0 km"
+                   .map(a => [a.valor, a.nome]);
+    setOptions(el.ano, itens, 'Selecione o ano');
+    el.ano.disabled = false; setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar os anos: '+e.message, true); }
+}
+
+/* ---------- preço em uma tabela de referência ---------- */
+async function precoNaTabela(tabela){
+  const tipo=el.tipo.value, marca=el.marca.value, modelo=el.modelo.value, ano=el.ano.value;
+  const url = `${BRASIL}/detalhes/v1/${tipo}/${marca}/${modelo}/${ano}?tabela_referencia=${tabela.codigo}`;
+  try{
+    const d = await getJSON(url, undefined, 2);
+    return { valor:parseBRL(d.valor), mes:d.mesReferencia.trim(), fonte:'BrasilAPI', d };
+  }catch(e1){
+    if (e1.status===404) throw semDados();
+    const [anoModelo, comb] = ano.split('-').map(Number);
+    try{
+      const d = await getJSON(`${FIPE}/ConsultarValorComTodosParametros`, postFipe({
+        codigoTabelaReferencia:tabela.codigo, codigoTipoVeiculo:TIPO_COD[tipo],
+        codigoMarca:marca, codigoModelo:modelo, anoModelo, codigoTipoCombustivel:comb,
+        tipoVeiculo:TIPO_FIPE[tipo], tipoConsulta:'tradicional' }), 2);
+      if (!d || !d.Valor) throw semDados();
+      return { valor:parseBRL(d.Valor), mes:d.MesReferencia.trim(), fonte:'FIPE', d };
+    }catch(e2){ throw e2.semDados ? e2 : new Error('A FIPE não respondeu. Tente novamente em instantes.'); }
+  }
+}
+function semDados(){
+  const e = new Error('Esse modelo/ano não tinha preço na FIPE nesse mês (por exemplo, o carro ainda não existia). Escolha uma data mais recente.');
+  e.semDados = true; return e;
+}
+
+/* ---------- cálculo ---------- */
+function validar(){
+  el.go.disabled = !(el.ano.value && el.mes.value && tabelas.length);
+}
+async function iniciarTabelas(){
+  setStatus('Carregando tabelas de referência…');
+  try{
+    await carregarTabelas(); el.mes.disabled=false; setStatus('');
+  }catch(e){
+    setStatus('Não foi possível carregar as tabelas da FIPE ('+e.message+'). Tentando novamente…', true);
+    setTimeout(iniciarTabelas, 5000);      // tenta de novo sozinho até conseguir
+  }
+  validar();
+}
+async function calcular(){
+  el.result.style.display='none';
+  const passada = tabelaDoMes(el.mes.value);
+  if (!passada){ setStatus('Mês fora do intervalo disponível na FIPE.', true); return; }
+  const atual = tabelas[0];
+  if (passada.codigo === atual.codigo){ setStatus('Escolha um mês anterior ao mês atual da tabela.', true); return; }
+
+  el.go.disabled = true; setStatus('Consultando a FIPE…');
+  try{
+    const [antes, agora] = await Promise.all([precoNaTabela(passada), precoNaTabela(atual)]);
+    const dif = agora.valor - antes.valor;              // negativo = perdeu valor
+    const pct = antes.valor ? (dif/antes.valor)*100 : 0;
+    const perdeu = dif < 0;
+
+    $('headline').className = 'headline ' + (perdeu ? 'loss' : 'gain');
+    $('hLbl').textContent = perdeu ? 'O carro perdeu' : (dif===0 ? 'Sem variação' : 'O carro valorizou');
+    $('hBig').textContent = brl(Math.abs(dif));
+    $('hPct').textContent = `${perdeu?'−':'+'}${Math.abs(pct).toFixed(1).replace('.',',')}% em relação ao valor inicial`;
+    $('vThen').textContent = brl(antes.valor); $('mThen').textContent = antes.mes;
+    $('vNow').textContent  = brl(agora.valor); $('mNow').textContent  = agora.mes;
+
+    const meses = (atual.ano-passada.ano)*12 + (atual.mes-passada.mes);
+    const nome = antes.d.modelo || antes.d.Modelo;
+    const porMes = Math.abs(dif)/meses;
+    $('meta').textContent = `${nome} (${el.ano.options[el.ano.selectedIndex].text}) · ${meses} meses · média de ${brl(porMes)} por mês ${perdeu?'de desvalorização':'de valorização'}.`;
+    el.result.style.display='block'; setStatus('');
+  }catch(e){ setStatus(e.message, true); }
+  finally{ validar(); }
+}
+
+/* ---------- eventos ---------- */
+el.tipo.addEventListener('change', carregarMarcas);
+el.marca.addEventListener('change', carregarModelos);
+el.filtro.addEventListener('input', renderModelos);
+el.modelo.addEventListener('change', carregarAnos);
+el.ano.addEventListener('change', validar);
+el.mes.addEventListener('input', validar);
+el.go.addEventListener('click', calcular);
+
+(async function init(){
+  carregarMarcas();
+  iniciarTabelas();
+})();
+</script>
+</body>
+</html>

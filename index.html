@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E3A92B">
+<title>Quanto meu carro desvalorizou? — Tabela FIPE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4ECDA; --paper-2:#FBF6EA; --ink:#1A1714; --muted:#5B5247;
+    --mustard:#E3A92B; --rust:#B23E1C; --rust-dark:#8E2F13; --smoke:#9A958D;
+    --display:'Anton','Impact','Haettenschweiler','Arial Narrow Bold',sans-serif;
+    --body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --bw:3px; --shadow:5px 5px 0 var(--ink);
+    --r1:14px 5px 12px 6px / 6px 12px 5px 14px;   /* cantos "irregulares" */
+    --r2:6px 13px 7px 12px / 12px 6px 13px 7px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;color:var(--ink);font:17px/1.5 var(--body);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(26,23,20,.07) 1px,transparent 1.2px);
+    background-size:14px 14px}
+  main{max-width:480px;margin:0 auto;padding:12px 14px 48px}
+
+  /* ---------- topo / ilustração ---------- */
+  .hero{position:relative;background:var(--mustard);border:var(--bw) solid var(--ink);
+    border-radius:var(--r1);box-shadow:var(--shadow);overflow:hidden;margin-bottom:18px}
+  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(26,23,20,.12) 1.2px,transparent 1.4px);background-size:9px 9px;mix-blend-mode:multiply}
+  .hero svg{display:block;width:100%;height:auto;max-height:28vh;max-height:28svh;margin:0 auto}
+
+  h1{font:400 clamp(2.3rem,11vw,3.1rem)/.95 var(--display);text-transform:uppercase;letter-spacing:.01em;
+    margin:0 0 8px;transform:rotate(-1.2deg);transform-origin:left}
+  h1 .mark{background:var(--ink);color:var(--paper);padding:0 .14em;display:inline-block;transform:rotate(1.5deg)}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:1rem}
+
+  /* ---------- formulário ---------- */
+  .card{background:var(--paper-2);border:var(--bw) solid var(--ink);border-radius:var(--r2);
+    box-shadow:var(--shadow);padding:22px 16px 18px;position:relative}
+  .card::before{content:"";position:absolute;top:-13px;left:50%;width:96px;height:24px;margin-left:-48px;
+    background:rgba(227,169,43,.75);border:1px solid rgba(26,23,20,.25);transform:rotate(-3deg)}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;counter-reset:passo}
+  .full{grid-column:1/-1}
+  .grid>div{counter-increment:passo}
+  label{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:800;text-transform:uppercase;
+    letter-spacing:.05em;margin-bottom:7px}
+  label::before{content:counter(passo);display:inline-grid;place-items:center;flex:none;width:24px;height:24px;
+    font:400 .9rem/1 var(--display);background:var(--ink);color:var(--mustard);border-radius:50% 45% 52% 48%}
+  select,input{width:100%;min-height:52px;padding:12px 14px;font:inherit;font-size:17px;color:var(--ink);
+    background:#fff;border:var(--bw) solid var(--ink);border-radius:var(--r2);
+    -webkit-appearance:none;appearance:none;box-shadow:3px 3px 0 var(--ink)}
+  select{padding-right:46px;text-overflow:ellipsis;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M4 7l6 6 6-6' fill='none' stroke='%231A1714' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center}
+  input[type=month]{display:block}
+  input::-webkit-date-and-time-value{text-align:left}
+  select:disabled,input:disabled{background-color:#ECE5D5;color:#7A7064;box-shadow:none;border-style:dashed;opacity:1}
+  select:focus-visible,input:focus-visible,select:focus,input:focus{outline:3px solid var(--rust);outline-offset:2px}
+  #modelo{margin-top:10px}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:6px}
+
+  button{width:100%;min-height:60px;margin-top:24px;padding:14px;cursor:pointer;
+    font:400 1.45rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;
+    color:var(--paper-2);background:var(--rust);border:var(--bw) solid var(--ink);border-radius:var(--r1);
+    box-shadow:var(--shadow);transition:transform .08s,box-shadow .08s}
+  button:active:not(:disabled){transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink)}
+  button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  button:disabled{cursor:not-allowed;color:#6E655A;box-shadow:none;transform:none;
+    background:repeating-linear-gradient(-45deg,#E2D9C6 0 10px,#D6CCB6 10px 20px);border-style:dashed}
+
+  /* status: carregando / erro */
+  #status{margin-top:16px;font-size:.95rem;font-weight:600;min-height:0}
+  #status:empty{margin-top:0}
+  #status:not(:empty){display:flex;align-items:center;gap:12px;padding:12px 14px;
+    border:var(--bw) dashed var(--ink);border-radius:var(--r2);background:#fff;color:var(--ink)}
+  #status:not(:empty):not(.err)::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;
+    border:4px dotted var(--ink);animation:gira 1.1s linear infinite}
+  #status.err{color:var(--paper-2);background:var(--rust);border-style:solid;box-shadow:3px 3px 0 var(--ink)}
+  #status.err::before{content:"!";flex:none;display:grid;place-items:center;width:28px;height:28px;
+    font:400 1.1rem/1 var(--display);color:var(--rust);background:var(--mustard);border:2px solid var(--ink);
+    clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:6px}
+  @keyframes gira{to{transform:rotate(360deg)}}
+
+  /* ---------- resultado ---------- */
+  #result{margin-top:24px;display:none}
+  .headline{position:relative;border:var(--bw) solid var(--ink);border-radius:var(--r1);box-shadow:var(--shadow);
+    padding:20px 14px 18px;text-align:center;overflow:hidden}
+  .headline.loss{background:var(--rust);color:var(--paper-2)}
+  .headline.gain{background:var(--mustard);color:var(--ink)}
+  .headline .lbl{display:inline-block;font-size:.85rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
+    padding:3px 10px;border:2px solid currentColor;border-radius:var(--r2);transform:rotate(-2deg)}
+  .headline .big{font:400 clamp(2.4rem,12vw,4.2rem)/1.02 var(--display);letter-spacing:.005em;
+    margin:10px 0 6px;word-break:break-word}
+  .headline.loss .big{text-shadow:3px 3px 0 var(--ink)}
+  .headline .pct{font-size:1.05rem;font-weight:700}
+  .headline.gain .lbl{background:var(--ink);color:var(--mustard);border-color:var(--ink)}
+  .meta{margin-top:12px;padding:12px 14px;font-size:.95rem;font-weight:600;background:var(--ink);color:var(--paper);
+    border-radius:var(--r2);transform:rotate(.6deg)}
+  .rows{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  @media(max-width:379px){.rows{grid-template-columns:1fr}}
+  .box{background:#fff;border:var(--bw) solid var(--ink);border-radius:var(--r2);padding:12px;box-shadow:3px 3px 0 var(--ink)}
+  .box .k{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .box .v{font:400 1.45rem/1.15 var(--display);margin:4px 0 2px;word-break:break-word}
+  .box .m{font-size:.82rem;color:var(--muted)}
+
+  footer{margin-top:30px;font-size:.8rem;color:var(--muted);border-top:2px dashed var(--ink);padding-top:12px}
+  a{color:var(--rust-dark);font-weight:700}
+
+  /* ---------- animações da ilustração ---------- */
+  .car{animation:treme .35s steps(2,end) infinite}
+  .puff{transform-box:fill-box;transform-origin:center;animation:fumaca 2.6s ease-out infinite;opacity:0}
+  .puff.p2{animation-delay:.85s}.puff.p3{animation-delay:1.7s}
+  .spark{animation:faisca .9s steps(1,end) infinite}
+  .spark.s2{animation-delay:.3s}.spark.s3{animation-delay:.6s}
+  .warn{animation:pisca 1s steps(1,end) infinite}
+  .tilt{transform-box:view-box;transform-origin:135px 162px;transform:rotate(4deg)}
+  .only-gain{display:none}
+  @keyframes treme{0%{transform:translate(0,0)}50%{transform:translate(1px,-1px)}100%{transform:translate(-1px,0)}}
+  @keyframes fumaca{0%{opacity:.95;transform:translate(0,0) scale(.35)}
+    100%{opacity:0;transform:translate(-26px,-78px) scale(1.7)}}
+  @keyframes faisca{0%{opacity:1}50%{opacity:0}}
+  @keyframes pisca{0%{opacity:1}50%{opacity:.15}}
+  @keyframes pula{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes brilha{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+
+  /* estado "o carro valorizou": só CSS, olhando a classe que o JS já põe no resultado */
+  body:has(#result[style*="block"] .headline.gain) .only-loss{display:none}
+  body:has(#result[style*="block"] .headline.gain) .only-gain{display:inline}
+  body:has(#result[style*="block"] .headline.gain) .tilt{transform:rotate(0)}
+  body:has(#result[style*="block"] .headline.gain) .car{animation:pula 1.2s ease-in-out infinite}
+  .twinkle{transform-box:fill-box;transform-origin:center;animation:brilha 1.4s ease-in-out infinite}
+  .twinkle.t2{animation-delay:.45s}.twinkle.t3{animation-delay:.9s}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .puff{opacity:.7}
+    .puff.p1{transform:translate(-4px,-14px) scale(.8)}
+    .puff.p2{transform:translate(-12px,-38px) scale(1.1)}
+    .puff.p3{transform:translate(-20px,-62px) scale(1.4);opacity:.45}
+  }
+
+  @media(min-width:700px){
+    main{padding-top:28px}
+    .hero svg{max-height:240px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero" aria-hidden="true">
+    <!-- Ilustração puramente decorativa: carro velho pifando -->
+    <svg viewBox="0 0 400 205" xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <g stroke="#1A1714" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <!-- chão -->
+        <path d="M0 187 H400" fill="none"/>
+        <path d="M18 196 h22 M70 197 h12 M300 198 h30 M360 195 h18" fill="none" stroke-width="2"/>
+
+        <!-- plaquinha -->
+        <g class="sign">
+          <path d="M44 187 L48 118" fill="none" stroke-width="4"/>
+          <g transform="rotate(-9 46 112)">
+            <rect x="6" y="96" width="84" height="32" rx="3" fill="#FBF6EA"/>
+            <circle cx="13" cy="103" r="1.6" fill="#1A1714" stroke="none"/>
+            <circle cx="83" cy="103" r="1.6" fill="#1A1714" stroke="none"/>
+            <text class="only-loss" x="48" y="120" text-anchor="middle" stroke="none" fill="#B23E1C"
+              font-family="Anton,Impact,sans-serif" font-size="19" textLength="68" lengthAdjust="spacingAndGlyphs">QUEBROU</text>
+            <text class="only-gain" x="48" y="119" text-anchor="middle" stroke="none" fill="#1A1714"
+              font-family="Anton,Impact,sans-serif" font-size="15" textLength="72" lengthAdjust="spacingAndGlyphs">VALORIZOU!</text>
+          </g>
+        </g>
+
+        <!-- poça de óleo -->
+        <g class="only-loss">
+          <path d="M296 190 Q300 184 330 185 Q372 184 378 190 Q374 196 334 196 Q298 197 296 190 Z" fill="#1A1714" stroke="none"/>
+          <path d="M340 188 q6 -2 12 0" fill="none" stroke="#5B5247" stroke-width="2"/>
+        </g>
+
+        <g class="car">
+          <g class="tilt">
+            <!-- antena entortada -->
+            <path d="M160 110 L152 80 L166 70" fill="none" stroke-width="2.5"/>
+            <!-- lataria -->
+            <path d="M70 150 Q67 121 86 116 L152 110 L186 72 Q192 66 202 66 L276 66 Q286 66 292 74 L316 106 L366 110 Q382 112 384 130 L386 150 Q386 158 378 158 L78 158 Q70 158 70 150 Z" fill="#E9E1CE"/>
+            <!-- faixa lateral -->
+            <path d="M74 134 L384 134" fill="none" stroke="#B23E1C" stroke-width="5"/>
+            <!-- janelas -->
+            <path d="M196 76 L236 76 L236 106 L164 108 Z" fill="#9CC3C9"/>
+            <path d="M246 76 L278 76 L302 104 L246 106 Z" fill="#9CC3C9"/>
+            <path d="M206 82 l10 -2 M254 82 l8 -1" fill="none" stroke="#FBF6EA" stroke-width="2.5"/>
+            <!-- porta -->
+            <path d="M240 110 L240 156" fill="none" stroke-width="2.5"/>
+            <path d="M222 120 h10" fill="none" stroke-width="3"/>
+            <!-- amassados e remendo -->
+            <path d="M118 120 l9 7 l-6 5 l10 6" fill="none" stroke-width="2.5"/>
+            <path d="M268 140 l-5 6 l7 4" fill="none" stroke-width="2.5"/>
+            <path d="M282 118 L310 116 L312 146 L284 148 Z" fill="#B9A98A" stroke-width="2.5"/>
+            <path d="M287 124 l20 18 M306 122 l-18 20" fill="none" stroke="#B23E1C" stroke-width="2"/>
+            <!-- para-choques e luzes -->
+            <rect x="62" y="142" width="14" height="10" rx="2" fill="#B9B4AA"/>
+            <rect x="380" y="140" width="16" height="10" rx="2" fill="#B9B4AA" transform="rotate(6 388 145)"/>
+            <rect x="72" y="120" width="8" height="12" rx="2" fill="#B23E1C"/>
+            <circle cx="378" cy="122" r="6" fill="#E3A92B"/>
+            <!-- sorriso (só quando valoriza) -->
+            <path class="only-gain" d="M352 140 q12 10 24 0" fill="none" stroke-width="3"/>
+            <!-- capô aberto + cofre do motor -->
+            <g class="only-loss">
+              <path d="M316 106 L366 110 L366 118 L322 116 Z" fill="#1A1714"/>
+              <path d="M313 107 L333 52 L345 55 L326 111 Z" fill="#E9E1CE"/>
+              <path d="M331 64 l8 2" fill="none" stroke-width="2"/>
+            </g>
+          </g>
+
+          <!-- pneus -->
+          <g class="wheel-rear">
+            <circle cx="135" cy="164" r="22" fill="#1A1714"/>
+            <circle cx="135" cy="164" r="9" fill="#B9B4AA"/>
+            <circle cx="135" cy="164" r="2.5" fill="#1A1714" stroke="none"/>
+          </g>
+          <g class="only-loss">
+            <!-- pneu murcho -->
+            <path d="M306 186 Q302 172 314 164 Q332 156 350 164 Q362 172 358 186 Q332 190 306 186 Z" fill="#1A1714"/>
+            <ellipse cx="332" cy="176" rx="9" ry="7" fill="#B9B4AA"/>
+          </g>
+          <g class="only-gain">
+            <circle cx="332" cy="164" r="22" fill="#1A1714"/>
+            <circle cx="332" cy="164" r="9" fill="#B9B4AA"/>
+            <circle cx="332" cy="164" r="2.5" fill="#1A1714" stroke="none"/>
+          </g>
+        </g>
+
+        <!-- fumaça -->
+        <g class="only-loss" stroke="none">
+          <circle class="puff p1" cx="338" cy="92" r="16" fill="#9A958D"/>
+          <circle class="puff p2" cx="344" cy="94" r="14" fill="#B8B3AA"/>
+          <circle class="puff p3" cx="334" cy="94" r="18" fill="#8A857D"/>
+        </g>
+
+        <!-- faíscas -->
+        <g class="only-loss" fill="none" stroke-width="2.5">
+          <path class="spark s1" d="M372 96 l8 -6 M376 100 l10 0 M372 104 l7 6" stroke="#FBF6EA"/>
+          <path class="spark s2" d="M318 92 l-8 -7 M316 98 l-10 -1" stroke="#B23E1C"/>
+          <path class="spark s3" d="M356 84 l3 -10 M362 86 l7 -6" stroke="#FBF6EA"/>
+        </g>
+
+        <!-- luzinha de aviso -->
+        <g class="warn only-loss" transform="translate(222 18)">
+          <path d="M0 26 L15 0 L30 26 Z" fill="#B23E1C"/>
+          <path d="M15 8 v9" fill="none" stroke="#FBF6EA" stroke-width="3.5"/>
+          <circle cx="15" cy="22" r="1.8" fill="#FBF6EA" stroke="none"/>
+        </g>
+
+        <!-- brilhos (só quando valoriza) -->
+        <g class="only-gain" fill="#FBF6EA" stroke-width="2">
+          <path class="twinkle t1" d="M232 30 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+          <path class="twinkle t2" d="M330 44 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+          <path class="twinkle t3" d="M120 70 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <h1>Quanto meu carro <span class="mark">desvalorizou?</span></h1>
+  <p class="sub">Bota o possante na balança da Tabela FIPE: quanto ele valia num mês lá atrás e quanto vale hoje.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="tipo">Tipo de veículo</label>
+        <select id="tipo">
+          <option value="carros">Carro</option>
+          <option value="motos">Moto</option>
+          <option value="caminhoes">Caminhão</option>
+        </select>
+      </div>
+      <div>
+        <label for="marca">Marca</label>
+        <select id="marca" disabled><option>Carregando…</option></select>
+      </div>
+      <div class="full">
+        <label for="filtro">Modelo</label>
+        <input id="filtro" type="search" placeholder="Digite para filtrar (ex.: Onix, Corolla)" disabled>
+        <select id="modelo" disabled><option>Escolha a marca primeiro</option></select>
+      </div>
+      <div>
+        <label for="ano">Ano / combustível</label>
+        <select id="ano" disabled><option>Escolha o modelo primeiro</option></select>
+      </div>
+      <div>
+        <label for="mes">Comparar com o mês de</label>
+        <input id="mes" type="month" disabled>
+        <div class="hint" id="mesHint"></div>
+      </div>
+    </div>
+    <button id="go" disabled>Calcular desvalorização</button>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <div id="result" aria-live="polite">
+      <div id="headline" class="headline">
+        <div class="lbl" id="hLbl"></div>
+        <div class="big" id="hBig"></div>
+        <div class="pct" id="hPct"></div>
+      </div>
+      <div class="meta" id="meta"></div>
+      <div class="rows">
+        <div class="box"><div class="k">Preço no mês escolhido</div><div class="v" id="vThen"></div><div class="m" id="mThen"></div></div>
+        <div class="box"><div class="k">Preço atual</div><div class="v" id="vNow"></div><div class="m" id="mNow"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Dados: Tabela FIPE, via <a href="https://brasilapi.com.br" target="_blank" rel="noopener">BrasilAPI</a>
+    (com consulta direta à FIPE como alternativa quando a BrasilAPI está instável).
+    Valores de referência de mercado, sem valor oficial de compra ou venda.
+  </footer>
+</main>
+
+<script>
+const BRASIL = 'https://brasilapi.com.br/api/fipe';
+const FIPE   = 'https://veiculos.fipe.org.br/api/veiculos';
+const TIPO_COD = { carros:1, motos:2, caminhoes:3 };
+const TIPO_FIPE = { carros:'carro', motos:'moto', caminhoes:'caminhao' };
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+const $ = id => document.getElementById(id);
+const el = { tipo:$('tipo'), marca:$('marca'), filtro:$('filtro'), modelo:$('modelo'),
+  ano:$('ano'), mes:$('mes'), go:$('go'), status:$('status'), result:$('result') };
+
+let modelos = [];     // modelos da marca atual
+let tabelas = [];     // [{codigo, ano, mes}] mais recente primeiro
+
+/* ---------- utilidades ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setStatus(msg, err=false){ el.status.textContent = msg; el.status.className = err ? 'err' : ''; }
+const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function parseBRL(s){ return Number(String(s).replace(/[^\d,]/g,'').replace(',','.')); }
+function setOptions(sel, items, placeholder){
+  sel.innerHTML = '';
+  if (placeholder){ const o=document.createElement('option'); o.value=''; o.textContent=placeholder; sel.appendChild(o); }
+  for (const [value,label] of items){ const o=document.createElement('option'); o.value=value; o.textContent=label; sel.appendChild(o); }
+}
+
+async function getJSON(url, init, tries=2){
+  let last;
+  for (let i=0;i<tries;i++){
+    try{
+      const r = await fetch(url, init);
+      const body = await r.json().catch(()=>null);
+      if (r.ok) return body;
+      last = new Error(body?.message || ('HTTP '+r.status));
+      last.status = r.status;
+      if (r.status===404 || r.status===400) throw last;   // erro definitivo, não adianta repetir
+    }catch(e){ last = e; if (e.status===404||e.status===400) throw e; }
+    await sleep(600);
+  }
+  throw last;
+}
+
+/* A FIPE não responde ao preflight CORS; form-urlencoded é "requisição simples" e dispensa o preflight. */
+function postFipe(campos){
+  return { method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams(campos).toString() };
+}
+
+/* ---------- tabelas de referência ---------- */
+function parseTabela(codigo, texto){
+  const m = String(texto).trim().toLowerCase().match(/([a-zçã]+)\s*(?:de|\/)\s*(\d{4})/);
+  if (!m) return null;
+  const mes = MESES.indexOf(m[1]); if (mes<0) return null;
+  return { codigo:Number(codigo), ano:Number(m[2]), mes:mes+1, texto:`${m[1]}/${m[2]}` };
+}
+async function carregarTabelas(){
+  let lista;
+  try{
+    const r = await getJSON(`${BRASIL}/tabelas/v1`, undefined, 2);
+    lista = r.map(t => parseTabela(t.codigo, t.mes));
+  }catch{
+    const r = await getJSON(`${FIPE}/ConsultarTabelaDeReferencia`, postFipe({}), 2);
+    lista = r.map(t => parseTabela(t.Codigo, t.Mes));
+  }
+  tabelas = lista.filter(Boolean).sort((a,b)=>(b.ano-a.ano)||(b.mes-a.mes));
+  if (!tabelas.length) throw new Error('Nenhuma tabela de referência disponível.');
+  const mais = tabelas[0], antiga = tabelas[tabelas.length-1];
+  const pad = t => `${t.ano}-${String(t.mes).padStart(2,'0')}`;
+  el.mes.max = pad(mais); el.mes.min = pad(antiga);
+  $('mesHint').textContent = `Disponível de ${antiga.texto} a ${mais.texto}.`;
+}
+function tabelaDoMes(valor){            // "2021-06" -> tabela
+  const [a,m] = valor.split('-').map(Number);
+  return tabelas.find(t => t.ano===a && t.mes===m);
+}
+
+/* ---------- cascata marca → modelo → ano ---------- */
+async function carregarMarcas(){
+  el.marca.disabled = true; setOptions(el.marca, [], 'Carregando…');
+  resetModelo();
+  try{
+    const r = await getJSON(`${BRASIL}/marcas/v1/${el.tipo.value}`);
+    setOptions(el.marca, r.map(m=>[m.valor,m.nome]), 'Selecione a marca');
+    el.marca.disabled = false; setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar as marcas: '+e.message, true); }
+}
+function resetModelo(){
+  modelos = [];
+  el.filtro.value=''; el.filtro.disabled=true;
+  setOptions(el.modelo, [], 'Escolha a marca primeiro'); el.modelo.disabled=true;
+  resetAno();
+}
+function resetAno(){ setOptions(el.ano, [], 'Escolha o modelo primeiro'); el.ano.disabled=true; validar(); }
+
+async function carregarModelos(){
+  resetModelo(); if (!el.marca.value) return;
+  setStatus('Carregando modelos…');
+  try{
+    modelos = await getJSON(`${BRASIL}/veiculos/v1/${el.tipo.value}/${el.marca.value}`);
+    el.filtro.disabled = false; renderModelos(); setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar os modelos: '+e.message, true); }
+}
+function renderModelos(){
+  const q = el.filtro.value.trim().toLowerCase();
+  const lista = modelos.filter(m => m.modelo.toLowerCase().includes(q));
+  setOptions(el.modelo, lista.map(m=>[m.valor,m.modelo]),
+    lista.length ? `Selecione o modelo (${lista.length})` : 'Nenhum modelo encontrado');
+  el.modelo.disabled = !lista.length;
+  resetAno();
+}
+async function carregarAnos(){
+  resetAno(); if (!el.modelo.value) return;
+  setStatus('Carregando anos…');
+  try{
+    const r = await getJSON(`${BRASIL}/anos/v1/${el.tipo.value}/${el.marca.value}/${el.modelo.value}`);
+    const itens = r.filter(a => !a.valor.startsWith('32000'))     // ignora "0 km"
+                   .map(a => [a.valor, a.nome]);
+    setOptions(el.ano, itens, 'Selecione o ano');
+    el.ano.disabled = false; setStatus('');
+  }catch(e){ setStatus('Não foi possível carregar os anos: '+e.message, true); }
+}
+
+/* ---------- preço em uma tabela de referência ---------- */
+async function precoNaTabela(tabela){
+  const tipo=el.tipo.value, marca=el.marca.value, modelo=el.modelo.value, ano=el.ano.value;
+  const url = `${BRASIL}/detalhes/v1/${tipo}/${marca}/${modelo}/${ano}?tabela_referencia=${tabela.codigo}`;
+  try{
+    const d = await getJSON(url, undefined, 2);
+    return { valor:parseBRL(d.valor), mes:d.mesReferencia.trim(), fonte:'BrasilAPI', d };
+  }catch(e1){
+    if (e1.status===404) throw semDados();
+    const [anoModelo, comb] = ano.split('-').map(Number);
+    try{
+      const d = await getJSON(`${FIPE}/ConsultarValorComTodosParametros`, postFipe({
+        codigoTabelaReferencia:tabela.codigo, codigoTipoVeiculo:TIPO_COD[tipo],
+        codigoMarca:marca, codigoModelo:modelo, anoModelo, codigoTipoCombustivel:comb,
+        tipoVeiculo:TIPO_FIPE[tipo], tipoConsulta:'tradicional' }), 2);
+      if (!d || !d.Valor) throw semDados();
+      return { valor:parseBRL(d.Valor), mes:d.MesReferencia.trim(), fonte:'FIPE', d };
+    }catch(e2){ throw e2.semDados ? e2 : new Error('A FIPE não respondeu. Tente novamente em instantes.'); }
+  }
+}
+function semDados(){
+  const e = new Error('Esse modelo/ano não tinha preço na FIPE nesse mês (por exemplo, o carro ainda não existia). Escolha uma data mais recente.');
+  e.semDados = true; return e;
+}
+
+/* ---------- cálculo ---------- */
+function validar(){
+  el.go.disabled = !(el.ano.value && el.mes.value && tabelas.length);
+}
+async function iniciarTabelas(){
+  setStatus('Carregando tabelas de referência…');
+  try{
+    await carregarTabelas(); el.mes.disabled=false; setStatus('');
+  }catch(e){
+    setStatus('Não foi possível carregar as tabelas da FIPE ('+e.message+'). Tentando novamente…', true);
+    setTimeout(iniciarTabelas, 5000);      // tenta de novo sozinho até conseguir
+  }
+  validar();
+}
+async function calcular(){
+  el.result.style.display='none';
+  const passada = tabelaDoMes(el.mes.value);
+  if (!passada){ setStatus('Mês fora do intervalo disponível na FIPE.', true); return; }
+  const atual = tabelas[0];
+  if (passada.codigo === atual.codigo){ setStatus('Escolha um mês anterior ao mês atual da tabela.', true); return; }
+
+  el.go.disabled = true; setStatus('Consultando a FIPE…');
+  try{
+    const [antes, agora] = await Promise.all([precoNaTabela(passada), precoNaTabela(atual)]);
+    const dif = agora.valor - antes.valor;              // negativo = perdeu valor
+    const pct = antes.valor ? (dif/antes.valor)*100 : 0;
+    const perdeu = dif < 0;
+
+    $('headline').className = 'headline ' + (perdeu ? 'loss' : 'gain');
+    $('hLbl').textContent = perdeu ? 'O carro perdeu' : (dif===0 ? 'Sem variação' : 'O carro valorizou');
+    $('hBig').textContent = brl(Math.abs(dif));
+    $('hPct').textContent = `${perdeu?'−':'+'}${Math.abs(pct).toFixed(1).replace('.',',')}% em relação ao valor inicial`;
+    $('vThen').textContent = brl(antes.valor); $('mThen').textContent = antes.mes;
+    $('vNow').textContent  = brl(agora.valor); $('mNow').textContent  = agora.mes;
+
+    const meses = (atual.ano-passada.ano)*12 + (atual.mes-passada.mes);
+    const nome = antes.d.modelo || antes.d.Modelo;
+    const porMes = Math.abs(dif)/meses;
+    $('meta').textContent = `${nome} (${el.ano.options[el.ano.selectedIndex].text}) · ${meses} meses · média de ${brl(porMes)} por mês ${perdeu?'de desvalorização':'de valorização'}.`;
+    el.result.style.display='block'; setStatus('');
+  }catch(e){ setStatus(e.message, true); }
+  finally{ validar(); }
+}
+
+/* ---------- eventos ---------- */
+el.tipo.addEventListener('change', carregarMarcas);
+el.marca.addEventListener('change', carregarModelos);
+el.filtro.addEventListener('input', renderModelos);
+el.modelo.addEventListener('change', carregarAnos);
+el.ano.addEventListener('change', validar);
+el.mes.addEventListener('input', validar);
+el.go.addEventListener('click', calcular);
+
+(async function init(){
+  carregarMarcas();
+  iniciarTabelas();
+})();
+</script>
+</body>
+</html>
