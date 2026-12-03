@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E3A92B">
-<title>Quanto meu carro desvalorizou? — Tabela FIPE</title>
+<title>Quanto o preço do meu carro variou? — Tabela FIPE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
@@ -91,6 +91,7 @@
     padding:20px 14px 18px;text-align:center;overflow:hidden}
   .headline.loss{background:var(--rust);color:var(--paper-2)}
   .headline.gain{background:var(--mustard);color:var(--ink)}
+  .headline.flat{background:var(--paper-2);color:var(--ink)}
   .headline .lbl{display:inline-block;font-size:.85rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
     padding:3px 10px;border:2px solid currentColor;border-radius:var(--r2);transform:rotate(-2deg)}
   .headline .big{font:400 clamp(2.4rem,12vw,4.2rem)/1.02 var(--display);letter-spacing:.005em;
@@ -111,14 +112,14 @@
   a{color:var(--rust-dark);font-weight:700}
 
   /* ---------- animações da ilustração ---------- */
-  .car{animation:treme .35s steps(2,end) infinite}
+  .car{}
   .puff{transform-box:fill-box;transform-origin:center;animation:fumaca 2.6s ease-out infinite;opacity:0}
   .puff.p2{animation-delay:.85s}.puff.p3{animation-delay:1.7s}
   .spark{animation:faisca .9s steps(1,end) infinite}
   .spark.s2{animation-delay:.3s}.spark.s3{animation-delay:.6s}
   .warn{animation:pisca 1s steps(1,end) infinite}
-  .tilt{transform-box:view-box;transform-origin:135px 162px;transform:rotate(4deg)}
-  .only-gain{display:none}
+  .tilt{transform-box:view-box;transform-origin:135px 162px;transform:rotate(0)}
+  .only-gain,.only-loss{display:none}
   @keyframes treme{0%{transform:translate(0,0)}50%{transform:translate(1px,-1px)}100%{transform:translate(-1px,0)}}
   @keyframes fumaca{0%{opacity:.95;transform:translate(0,0) scale(.35)}
     100%{opacity:0;transform:translate(-26px,-78px) scale(1.7)}}
@@ -127,10 +128,15 @@
   @keyframes pula{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   @keyframes brilha{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
 
-  /* estado "o carro valorizou": só CSS, olhando a classe que o JS já põe no resultado */
-  body:has(#result[style*="block"] .headline.gain) .only-loss{display:none}
+  /* três estados da ilustração, só em CSS, lendo a classe que o JS põe no resultado:
+     sem resultado / sem variação = carro neutro; .loss = carro quebrado; .gain = carro feliz */
+  body:has(#result[style*="block"] .headline.loss) .only-idle,
+  body:has(#result[style*="block"] .headline.gain) .only-idle{display:none}
+  body:has(#result[style*="block"] .headline.loss) .only-ok{display:none}
+  body:has(#result[style*="block"] .headline.loss) .only-loss{display:inline}
+  body:has(#result[style*="block"] .headline.loss) .tilt{transform:rotate(4deg)}
+  body:has(#result[style*="block"] .headline.loss) .car{animation:treme .35s steps(2,end) infinite}
   body:has(#result[style*="block"] .headline.gain) .only-gain{display:inline}
-  body:has(#result[style*="block"] .headline.gain) .tilt{transform:rotate(0)}
   body:has(#result[style*="block"] .headline.gain) .car{animation:pula 1.2s ease-in-out infinite}
   .twinkle{transform-box:fill-box;transform-origin:center;animation:brilha 1.4s ease-in-out infinite}
   .twinkle.t2{animation-delay:.45s}.twinkle.t3{animation-delay:.9s}
@@ -170,6 +176,8 @@
               font-family="Anton,Impact,sans-serif" font-size="19" textLength="68" lengthAdjust="spacingAndGlyphs">QUEBROU</text>
             <text class="only-gain" x="48" y="119" text-anchor="middle" stroke="none" fill="#1A1714"
               font-family="Anton,Impact,sans-serif" font-size="15" textLength="72" lengthAdjust="spacingAndGlyphs">VALORIZOU!</text>
+            <text class="only-idle" x="48" y="120" text-anchor="middle" stroke="none" fill="#1A1714"
+              font-family="Anton,Impact,sans-serif" font-size="19" textLength="50" lengthAdjust="spacingAndGlyphs">E AÍ?</text>
           </g>
         </g>
 
@@ -225,7 +233,7 @@
             <path d="M306 186 Q302 172 314 164 Q332 156 350 164 Q362 172 358 186 Q332 190 306 186 Z" fill="#1A1714"/>
             <ellipse cx="332" cy="176" rx="9" ry="7" fill="#B9B4AA"/>
           </g>
-          <g class="only-gain">
+          <g class="only-ok">
             <circle cx="332" cy="164" r="22" fill="#1A1714"/>
             <circle cx="332" cy="164" r="9" fill="#B9B4AA"/>
             <circle cx="332" cy="164" r="2.5" fill="#1A1714" stroke="none"/>
@@ -263,7 +271,7 @@
     </svg>
   </div>
 
-  <h1>Quanto meu carro <span class="mark">desvalorizou?</span></h1>
+  <h1>Quanto o preço do meu carro <span class="mark">variou?</span></h1>
   <p class="sub">Bota o possante na balança da Tabela FIPE: quanto ele valia num mês lá atrás e quanto vale hoje.</p>
 
   <div class="card">
@@ -295,7 +303,7 @@
         <div class="hint" id="mesHint"></div>
       </div>
     </div>
-    <button id="go" disabled>Calcular desvalorização</button>
+    <button id="go" disabled>Calcular variação</button>
     <div id="status" role="status" aria-live="polite"></div>
 
     <div id="result" aria-live="polite">
@@ -494,8 +502,8 @@ async function calcular(){
     const pct = antes.valor ? (dif/antes.valor)*100 : 0;
     const perdeu = dif < 0;
 
-    $('headline').className = 'headline ' + (perdeu ? 'loss' : 'gain');
-    $('hLbl').textContent = perdeu ? 'O carro perdeu' : (dif===0 ? 'Sem variação' : 'O carro valorizou');
+    $('headline').className = 'headline ' + (perdeu ? 'loss' : (dif===0 ? 'flat' : 'gain'));
+    $('hLbl').textContent = perdeu ? 'O preço caiu' : (dif===0 ? 'Sem variação' : 'O preço subiu');
     $('hBig').textContent = brl(Math.abs(dif));
     $('hPct').textContent = `${perdeu?'−':'+'}${Math.abs(pct).toFixed(1).replace('.',',')}% em relação ao valor inicial`;
     $('vThen').textContent = brl(antes.valor); $('mThen').textContent = antes.mes;
@@ -504,7 +512,7 @@ async function calcular(){
     const meses = (atual.ano-passada.ano)*12 + (atual.mes-passada.mes);
     const nome = antes.d.modelo || antes.d.Modelo;
     const porMes = Math.abs(dif)/meses;
-    $('meta').textContent = `${nome} (${el.ano.options[el.ano.selectedIndex].text}) · ${meses} meses · média de ${brl(porMes)} por mês ${perdeu?'de desvalorização':'de valorização'}.`;
+    $('meta').textContent = `${nome} (${el.ano.options[el.ano.selectedIndex].text}) · ${meses} meses · ${dif===0 ? 'sem variação no período' : `variação média de ${brl(porMes)} por mês (${perdeu?'queda':'alta'})`}.`;
     el.result.style.display='block'; setStatus('');
   }catch(e){ setStatus(e.message, true); }
   finally{ validar(); }
